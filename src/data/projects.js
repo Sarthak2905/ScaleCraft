@@ -1,0 +1,58 @@
+export const projects = [
+  {
+    id: 1,
+    title: 'NexCart – E-Commerce Platform',
+    description: 'A full-featured e-commerce platform built for a retail brand, featuring real-time inventory, AI-powered recommendations, and a blazing-fast checkout flow.',
+    image: 'https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?w=600&q=80',
+    tech: ['React', 'Node.js', 'MongoDB', 'Stripe'],
+    category: 'E-commerce',
+    link: '#',
+  },
+  {
+    id: 2,
+    title: 'FlowDesk – CRM Dashboard',
+    description: 'A comprehensive CRM dashboard for a SaaS company, enabling their sales team to track leads, manage pipelines, and close deals 40% faster.',
+    image: 'https://images.unsplash.com/photo-1551288049-bebda4e38f71?w=600&q=80',
+    tech: ['React', 'TypeScript', 'PostgreSQL', 'Prisma'],
+    category: 'Business Software',
+    link: '#',
+  },
+  {
+    id: 3,
+    title: 'MediLink – Healthcare Portal',
+    description: 'A patient management portal for a healthcare provider, allowing appointment booking, medical records access, and telemedicine consultations.',
+    image: 'https://images.unsplash.com/photo-1576091160399-112ba8d25d1d?w=600&q=80',
+    tech: ['Next.js', 'Python', 'Django', 'AWS'],
+    category: 'Web Development',
+    link: '#',
+  },
+  {
+    id: 4,
+    title: 'FinPulse – Financial Analytics',
+    description: 'Real-time financial analytics platform that processes millions of transactions daily, providing actionable insights for investment decisions.',
+    image: 'https://images.unsplash.com/photo-1611974789855-9c2a0a7236a3?w=600&q=80',
+    tech: ['React', 'Python', 'TensorFlow', 'AWS'],
+    category: 'AI Integration',
+    link: '#',
+  },
+  {
+    id: 5,
+    title: 'LearnSphere – EdTech Platform',
+    description: 'An adaptive learning platform with AI-powered content recommendations, video courses, and progress tracking for 50,000+ learners.',
+    image: 'https://images.unsplash.com/photo-1501504905252-473c47e087f8?w=600&q=80',
+    tech: ['Vue.js', 'Laravel', 'MySQL', 'OpenAI'],
+    category: 'AI Integration',
+    link: '#',
+  },
+  {
+    id: 6,
+    title: 'BuildBrix – Construction Management',
+    description: 'Project management software for a construction firm, tracking timelines, budgets, materials, and contractor communications in one place.',
+    image: 'https://images.unsplash.com/photo-1504307651254-35680f356dfd?w=600&q=80',
+    tech: ['React', 'Node.js', 'PostgreSQL', 'Docker'],
+    category: 'Business Software',
+    link: '#',
+  },
+]
+
+export const categories = ['All', 'Web Development', 'E-commerce', 'Business Software', 'AI Integration']
