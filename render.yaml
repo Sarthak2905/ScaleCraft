@@ -1,0 +1,99 @@
+# Render Blueprint: deploys BOTH services from this repo.
+#   scalecraft-api   → Web Service (Express API, free plan sleeps when idle)
+#   scalecraft-site  → Static Site (React build on Render's CDN, never sleeps)
+#
+# The site forwards /api/* to the API (rewrite), so browsers only ever see ONE domain.
+# That keeps the login cookie first-party (works in Safari/Brave) and avoids CORS.
+#
+# Render dashboard → New → Blueprint → pick this repo.
+# Values marked `sync: false` are asked for during setup. Never commit secrets.
+services:
+  # ---------------------------------------------------------------- API
+  - type: web
+    name: scalecraft-api
+    runtime: node
+    plan: free
+    region: singapore # closest Render region to India
+    rootDir: server
+    buildCommand: npm ci
+    startCommand: npm start
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: "22"
+      # Static-site rewrite → API = 2 proxies. Verify with /api/health → clientIp (docs/DEPLOYMENT.md step 4)
+      - key: TRUST_PROXY
+        value: "2"
+      - key: JWT_SECRET
+        generateValue: true # Render creates a strong random secret
+      - key: JWT_EXPIRES_IN
+        value: 7d
+      - key: MONGO_URI
+        sync: false
+      - key: CLIENT_URL
+        sync: false # the SITE's URL, e.g. https://scalecraft-site.onrender.com
+      - key: SMTP_HOST
+        value: smtp.gmail.com
+      - key: SMTP_PORT
+        value: "587"
+      - key: SMTP_USER
+        sync: false
+      - key: SMTP_PASS
+        sync: false
+      - key: MAIL_FROM
+        sync: false
+      - key: NOTIFY_EMAIL
+        sync: false
+      - key: CLOUDINARY_CLOUD_NAME
+        sync: false
+      - key: CLOUDINARY_API_KEY
+        sync: false
+      - key: CLOUDINARY_API_SECRET
+        sync: false
+      - key: CLOUDINARY_FOLDER
+        value: scalecraft
+
+  # ---------------------------------------------------------------- Website
+  - type: web
+    name: scalecraft-site
+    runtime: static
+    rootDir: client
+    buildCommand: npm ci && npm run build
+    staticPublishPath: dist
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      # VITE_API_URL intentionally NOT set → the app calls /api on its own domain (the rewrite below)
+    routes:
+      # 1) API: forward to the API service. ⚠️ If Render gave your API a different URL
+      #    (e.g. scalecraft-api-x1y2.onrender.com), change it here AND in the dashboard.
+      - type: rewrite
+        source: /api/*
+        destination: https://scalecraft-api.onrender.com/api/*
+      # 2) SPA fallback: /projects, /admin/faqs … → index.html (real files like /assets/* are served first)
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    headers:
+      - path: /assets/*
+        name: Cache-Control
+        value: public, max-age=31536000, immutable # hashed filenames → safe to cache forever
+      - path: /*
+        name: X-Frame-Options
+        value: DENY
+      - path: /*
+        name: X-Content-Type-Options
+        value: nosniff
+      - path: /*
+        name: Referrer-Policy
+        value: strict-origin-when-cross-origin
+      - path: /*
+        name: Permissions-Policy
+        value: camera=(), microphone=(), geolocation=()
+      - path: /*
+        name: Strict-Transport-Security
+        value: max-age=31536000; includeSubDomains

@@ -1,0 +1,166 @@
+### ScaleCraft API test requests
+### VS Code: install the "REST Client" extension, then click "Send Request" above each block.
+### Cookies are remembered between requests automatically, just like a browser.
+
+@base = http://localhost:5000/api
+
+### Health
+GET {{base}}/health
+
+### 1. /me before login → 401 "Not logged in"
+GET {{base}}/auth/me
+
+### 2. Login with bad body → 400 with field errors
+POST {{base}}/auth/login
+Content-Type: application/json
+
+{ "email": "not-an-email" }
+
+### 3. Login with wrong password → 401 "Invalid email or password"
+POST {{base}}/auth/login
+Content-Type: application/json
+
+{ "email": "admin@scalecraft.com", "password": "wrong" }
+
+### 4. Login OK → 200 + Set-Cookie: sc_token=...; HttpOnly
+POST {{base}}/auth/login
+Content-Type: application/json
+
+{ "email": "admin@scalecraft.com", "password": "ChangeMe123" }
+
+### 5. /me after login → 200 with admin (no password field)
+GET {{base}}/auth/me
+
+### 6. Change password → 200 (old sessions in other browsers are logged out)
+PATCH {{base}}/auth/change-password
+Content-Type: application/json
+
+{ "currentPassword": "ChangeMe123", "newPassword": "NewPass456" }
+
+### 7. Logout → cookie cleared
+POST {{base}}/auth/logout
+
+### 8. /me after logout → 401
+GET {{base}}/auth/me
+
+############################################
+### PHASE 3 — Content (run login #4 first for the 🔒 ones)
+############################################
+
+### Public: published services (sorted by `order`)
+GET {{base}}/services
+
+### Public: projects, filter by category / featured
+GET {{base}}/projects?category=AI Integration
+
+### Public: featured projects (Home page)
+GET {{base}}/projects?featured=true
+
+### Public: category list for the filter buttons
+GET {{base}}/projects/categories
+
+### Public: one project by slug
+GET {{base}}/projects/flowdesk-crm-dashboard
+
+### Public: other resources
+GET {{base}}/team
+###
+GET {{base}}/testimonials
+###
+GET {{base}}/clients
+###
+GET {{base}}/case-studies
+###
+GET {{base}}/faqs
+
+### 🔒 Admin: all services incl. drafts, with search
+GET {{base}}/services/admin/all?search=web
+
+### 🔒 Create a DRAFT service (won't appear in public GET /services)
+# @name newService
+POST {{base}}/services
+Content-Type: application/json
+
+{
+  "title": "Mobile App Development",
+  "description": "Cross-platform iOS and Android apps.",
+  "icon": "FiSmartphone",
+  "features": ["React Native", "Push notifications"],
+  "isPublished": false
+}
+
+### 🔒 Publish it (uses the id from the request above)
+PATCH {{base}}/services/{{newService.response.body.data._id}}
+Content-Type: application/json
+
+{ "isPublished": true }
+
+### 🔒 Validation error example → 400 with details
+POST {{base}}/testimonials
+Content-Type: application/json
+
+{ "name": "", "content": "Great!", "rating": 9 }
+
+### 🔒 Delete it
+DELETE {{base}}/services/{{newService.response.body.data._id}}
+
+############################################
+### PHASE 5 — Inquiries (lead inbox)
+############################################
+
+### Public: submit an inquiry (startedAt = 10s ago, so it isn't treated as a bot)
+# @name newInquiry
+POST {{base}}/inquiries
+Content-Type: application/json
+
+{
+  "name": "Rahul Sharma",
+  "email": "rahul@example.com",
+  "phone": "+91 98765 43210",
+  "businessType": "Small Business",
+  "service": "Web Development",
+  "message": "I need a website for my shop in Baramati.",
+  "startedAt": {{$timestamp -10 s}}000
+}
+
+### Public: validation errors → 400 with details
+POST {{base}}/inquiries
+Content-Type: application/json
+
+{ "name": "R", "email": "bad", "businessType": "Alien", "message": "hi" }
+
+### Public: bot (honeypot filled) → 201 "success", but nothing saved
+POST {{base}}/inquiries
+Content-Type: application/json
+
+{ "name": "Spam Bot", "email": "bot@x.com", "businessType": "Startup", "message": "cheap pills cheap pills", "website": "http://spam.com" }
+
+### 🔒 Inbox (newest first, spam hidden). Filters: status, search, unread, page, limit
+GET {{base}}/inquiries?page=1&limit=20
+
+### 🔒 Only spam
+GET {{base}}/inquiries?status=spam
+
+### 🔒 Dashboard numbers
+GET {{base}}/inquiries/stats
+
+### 🔒 Open one (marks it read)
+GET {{base}}/inquiries/{{newInquiry.response.body.id}}
+
+### 🔒 Change status: new | contacted | in-progress | won | lost | spam
+PATCH {{base}}/inquiries/{{newInquiry.response.body.id}}
+Content-Type: application/json
+
+{ "status": "contacted" }
+
+### 🔒 Add an internal note
+POST {{base}}/inquiries/{{newInquiry.response.body.id}}/notes
+Content-Type: application/json
+
+{ "text": "Called him — wants a quote by Monday." }
+
+### 🔒 Mark unread
+PATCH {{base}}/inquiries/{{newInquiry.response.body.id}}/unread
+
+### 🔒 Delete
+DELETE {{base}}/inquiries/{{newInquiry.response.body.id}}
