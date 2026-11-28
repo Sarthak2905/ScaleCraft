@@ -6,6 +6,7 @@ const AnimatedCounter = ({ end, suffix = '', duration = 2000 }) => {
   const ref = useRef(null)
   const inView = useInView(ref, { once: true })
 
+  
   useEffect(() => {
     if (!inView) return
     let start = 0
